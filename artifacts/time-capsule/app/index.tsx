@@ -144,7 +144,6 @@ const CapsuleCard = ({ item, onDelete, index }: { item: Capsule; onDelete: (id: 
 
         {status === 'locked' && (
           <View style={styles.cardFooter}>
-            <Text style={styles.statusText}>Opens in {daysRemaining} days</Text>
             <Text style={styles.dateText}>Sealed {formatDate(item.createdAt)}</Text>
           </View>
         )}
