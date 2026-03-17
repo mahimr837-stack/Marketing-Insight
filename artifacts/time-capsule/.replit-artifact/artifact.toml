@@ -1,0 +1,27 @@
+kind = "mobile"
+previewPath = "/"
+title = "Time Capsule"
+version = "1.0.0"
+id = "artifacts/time-capsule"
+router = "expo-domain"
+
+[[integratedSkills]]
+name = "expo"
+version = "1.0.0"
+
+[[services]]
+ensurePreviewReachable = "/status"
+localPort = 23934
+name = "expo"
+paths = ["/"]
+
+[services.development]
+run = "pnpm --filter @workspace/time-capsule run dev"
+
+[services.env]
+PORT = "23934"
+BASE_PATH = "/"
+
+[services.production]
+build = ["pnpm", "--filter", "@workspace/time-capsule", "run", "build"]
+run = ["pnpm", "--filter", "@workspace/time-capsule", "run", "serve"]
