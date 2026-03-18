@@ -5,18 +5,29 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import type {
+  MutationFunction,
   QueryFunction,
   QueryKey,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import type { HealthStatus } from "./api.schemas";
+import type {
+  AuthCredentials,
+  AuthResponse,
+  Capsule,
+  CreateCapsuleBody,
+  ErrorResponse,
+  HealthStatus,
+  UpdateCapsuleBody,
+} from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
-import type { ErrorType } from "../custom-fetch";
+import type { ErrorType, BodyType } from "../custom-fetch";
 
 type AwaitedInput<T> = PromiseLike<T> | T;
 
@@ -99,3 +110,507 @@ export function useHealthCheck<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary Register a new user
+ */
+export const getRegisterUrl = () => {
+  return `/api/auth/register`;
+};
+
+export const register = async (
+  authCredentials: AuthCredentials,
+  options?: RequestInit,
+): Promise<AuthResponse> => {
+  return customFetch<AuthResponse>(getRegisterUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(authCredentials),
+  });
+};
+
+export const getRegisterMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof register>>,
+    TError,
+    { data: BodyType<AuthCredentials> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof register>>,
+  TError,
+  { data: BodyType<AuthCredentials> },
+  TContext
+> => {
+  const mutationKey = ["register"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof register>>,
+    { data: BodyType<AuthCredentials> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return register(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RegisterMutationResult = NonNullable<
+  Awaited<ReturnType<typeof register>>
+>;
+export type RegisterMutationBody = BodyType<AuthCredentials>;
+export type RegisterMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Register a new user
+ */
+export const useRegister = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof register>>,
+    TError,
+    { data: BodyType<AuthCredentials> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof register>>,
+  TError,
+  { data: BodyType<AuthCredentials> },
+  TContext
+> => {
+  return useMutation(getRegisterMutationOptions(options));
+};
+
+/**
+ * @summary Login
+ */
+export const getLoginUrl = () => {
+  return `/api/auth/login`;
+};
+
+export const login = async (
+  authCredentials: AuthCredentials,
+  options?: RequestInit,
+): Promise<AuthResponse> => {
+  return customFetch<AuthResponse>(getLoginUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(authCredentials),
+  });
+};
+
+export const getLoginMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof login>>,
+    TError,
+    { data: BodyType<AuthCredentials> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof login>>,
+  TError,
+  { data: BodyType<AuthCredentials> },
+  TContext
+> => {
+  const mutationKey = ["login"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof login>>,
+    { data: BodyType<AuthCredentials> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return login(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type LoginMutationResult = NonNullable<
+  Awaited<ReturnType<typeof login>>
+>;
+export type LoginMutationBody = BodyType<AuthCredentials>;
+export type LoginMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Login
+ */
+export const useLogin = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof login>>,
+    TError,
+    { data: BodyType<AuthCredentials> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof login>>,
+  TError,
+  { data: BodyType<AuthCredentials> },
+  TContext
+> => {
+  return useMutation(getLoginMutationOptions(options));
+};
+
+/**
+ * @summary Get all capsules for the authenticated user
+ */
+export const getGetCapsulesUrl = () => {
+  return `/api/capsules`;
+};
+
+export const getCapsules = async (
+  options?: RequestInit,
+): Promise<Capsule[]> => {
+  return customFetch<Capsule[]>(getGetCapsulesUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetCapsulesQueryKey = () => {
+  return [`/api/capsules`] as const;
+};
+
+export const getGetCapsulesQueryOptions = <
+  TData = Awaited<ReturnType<typeof getCapsules>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getCapsules>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetCapsulesQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getCapsules>>> = ({
+    signal,
+  }) => getCapsules({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getCapsules>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetCapsulesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getCapsules>>
+>;
+export type GetCapsulesQueryError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Get all capsules for the authenticated user
+ */
+
+export function useGetCapsules<
+  TData = Awaited<ReturnType<typeof getCapsules>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getCapsules>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetCapsulesQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Create a new capsule
+ */
+export const getCreateCapsuleUrl = () => {
+  return `/api/capsules`;
+};
+
+export const createCapsule = async (
+  createCapsuleBody: CreateCapsuleBody,
+  options?: RequestInit,
+): Promise<Capsule> => {
+  return customFetch<Capsule>(getCreateCapsuleUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createCapsuleBody),
+  });
+};
+
+export const getCreateCapsuleMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createCapsule>>,
+    TError,
+    { data: BodyType<CreateCapsuleBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createCapsule>>,
+  TError,
+  { data: BodyType<CreateCapsuleBody> },
+  TContext
+> => {
+  const mutationKey = ["createCapsule"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createCapsule>>,
+    { data: BodyType<CreateCapsuleBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createCapsule(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateCapsuleMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createCapsule>>
+>;
+export type CreateCapsuleMutationBody = BodyType<CreateCapsuleBody>;
+export type CreateCapsuleMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Create a new capsule
+ */
+export const useCreateCapsule = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createCapsule>>,
+    TError,
+    { data: BodyType<CreateCapsuleBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createCapsule>>,
+  TError,
+  { data: BodyType<CreateCapsuleBody> },
+  TContext
+> => {
+  return useMutation(getCreateCapsuleMutationOptions(options));
+};
+
+/**
+ * @summary Update a capsule
+ */
+export const getUpdateCapsuleUrl = (id: string) => {
+  return `/api/capsules/${id}`;
+};
+
+export const updateCapsule = async (
+  id: string,
+  updateCapsuleBody: UpdateCapsuleBody,
+  options?: RequestInit,
+): Promise<Capsule> => {
+  return customFetch<Capsule>(getUpdateCapsuleUrl(id), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(updateCapsuleBody),
+  });
+};
+
+export const getUpdateCapsuleMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateCapsule>>,
+    TError,
+    { id: string; data: BodyType<UpdateCapsuleBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateCapsule>>,
+  TError,
+  { id: string; data: BodyType<UpdateCapsuleBody> },
+  TContext
+> => {
+  const mutationKey = ["updateCapsule"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateCapsule>>,
+    { id: string; data: BodyType<UpdateCapsuleBody> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return updateCapsule(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateCapsuleMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateCapsule>>
+>;
+export type UpdateCapsuleMutationBody = BodyType<UpdateCapsuleBody>;
+export type UpdateCapsuleMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Update a capsule
+ */
+export const useUpdateCapsule = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateCapsule>>,
+    TError,
+    { id: string; data: BodyType<UpdateCapsuleBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateCapsule>>,
+  TError,
+  { id: string; data: BodyType<UpdateCapsuleBody> },
+  TContext
+> => {
+  return useMutation(getUpdateCapsuleMutationOptions(options));
+};
+
+/**
+ * @summary Delete a capsule
+ */
+export const getDeleteCapsuleUrl = (id: string) => {
+  return `/api/capsules/${id}`;
+};
+
+export const deleteCapsule = async (
+  id: string,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteCapsuleUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteCapsuleMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteCapsule>>,
+    TError,
+    { id: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteCapsule>>,
+  TError,
+  { id: string },
+  TContext
+> => {
+  const mutationKey = ["deleteCapsule"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteCapsule>>,
+    { id: string }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteCapsule(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteCapsuleMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteCapsule>>
+>;
+
+export type DeleteCapsuleMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Delete a capsule
+ */
+export const useDeleteCapsule = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteCapsule>>,
+    TError,
+    { id: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteCapsule>>,
+  TError,
+  { id: string },
+  TContext
+> => {
+  return useMutation(getDeleteCapsuleMutationOptions(options));
+};

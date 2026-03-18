@@ -6,6 +6,7 @@ import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 
 import { useCapsules, Capsule } from '../context/CapsuleContext';
+import { useAuth } from '../context/AuthContext';
 import { Colors } from '../constants/colors';
 
 const isWeb = Platform.OS === 'web';
@@ -82,7 +83,7 @@ const CapsuleCard = ({ item, onDelete, index }: { item: Capsule; onDelete: (id: 
         ])
       ).start();
     }
-  }, []);
+  }, [status]);
 
   const handlePress = () => {
     if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -172,12 +173,13 @@ export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { capsules, deleteCapsule, refreshCapsules, isLoading } = useCapsules();
+  const { username, logout } = useAuth();
   const [refreshing, setRefreshing] = useState(false);
 
   useFocusEffect(
     React.useCallback(() => {
       refreshCapsules();
-    }, [])
+    }, [refreshCapsules])
   );
 
   const onRefresh = async () => {
@@ -189,6 +191,23 @@ export default function HomeScreen() {
   const handleCreate = () => {
     if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     router.push('/create');
+  };
+
+  const handleLogout = () => {
+    if (isWeb) {
+      if (window.confirm("Log out?")) {
+        logout();
+      }
+    } else {
+      Alert.alert(
+        "Log out?",
+        "Are you sure you want to log out?",
+        [
+          { text: "Cancel", style: "cancel" },
+          { text: "Log out", style: "destructive", onPress: () => logout() }
+        ]
+      );
+    }
   };
 
   const paddingTop = isWeb ? 67 : insets.top;
@@ -210,16 +229,24 @@ export default function HomeScreen() {
   return (
     <View style={[styles.container, { paddingTop }]}>
       <View style={styles.header}>
-        <View>
+        <View style={styles.headerTitleContainer}>
           <Text style={styles.title}>Time Capsule</Text>
-          <Text style={styles.subtitle}>Letters to your future self</Text>
+          <Text style={styles.subtitle}>Welcome back, {username}</Text>
         </View>
-        <Pressable 
-          style={({ pressed }) => [styles.createButton, pressed && { opacity: 0.8 }]} 
-          onPress={handleCreate}
-        >
-          <Feather name="plus" size={24} color={Colors.background} />
-        </Pressable>
+        <View style={styles.headerRight}>
+          <Pressable 
+            style={({ pressed }) => [styles.iconButton, pressed && { opacity: 0.8 }]} 
+            onPress={handleLogout}
+          >
+            <Feather name="log-out" size={20} color={Colors.textSecondary} />
+          </Pressable>
+          <Pressable 
+            style={({ pressed }) => [styles.createButton, pressed && { opacity: 0.8 }]} 
+            onPress={handleCreate}
+          >
+            <Feather name="plus" size={24} color={Colors.background} />
+          </Pressable>
+        </View>
       </View>
 
       <FlatList
@@ -254,6 +281,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingBottom: 20,
   },
+  headerTitleContainer: {
+    flex: 1,
+  },
+  headerRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+  },
   title: {
     fontFamily: 'Inter_600SemiBold',
     fontSize: 28,
@@ -264,6 +299,16 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: Colors.textSecondary,
     marginTop: 4,
+  },
+  iconButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: Colors.card,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: Colors.cardBorder,
   },
   createButton: {
     width: 48,

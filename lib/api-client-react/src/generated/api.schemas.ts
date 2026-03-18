@@ -8,3 +8,41 @@
 export interface HealthStatus {
   status: string;
 }
+
+export interface ErrorResponse {
+  error: string;
+}
+
+export interface AuthCredentials {
+  username: string;
+  password: string;
+}
+
+export interface AuthResponse {
+  token: string;
+  username: string;
+}
+
+export interface Capsule {
+  id: string;
+  title: string;
+  message: string;
+  unlockDate: string;
+  createdAt: string;
+  isOpened: boolean;
+  /** @nullable */
+  mood?: string | null;
+}
+
+export interface CreateCapsuleBody {
+  id: string;
+  title: string;
+  message: string;
+  unlockDate: string;
+  /** @nullable */
+  mood?: string | null;
+}
+
+export interface UpdateCapsuleBody {
+  isOpened: boolean;
+}

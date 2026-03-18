@@ -5,7 +5,7 @@ import {
   Inter_700Bold,
   useFonts,
 } from "@expo-google-fonts/inter";
-import { Stack } from "expo-router";
+import { Stack, useSegments, useRouter } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import React, { useEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -15,9 +15,49 @@ import { StatusBar } from "expo-status-bar";
 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { CapsuleProvider } from "../context/CapsuleContext";
+import { AuthProvider, useAuth } from "../context/AuthContext";
 import { Colors } from "../constants/colors";
 
 SplashScreen.preventAutoHideAsync();
+
+function RootLayoutNav() {
+  const { token, isLoading } = useAuth();
+  const segments = useSegments();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (isLoading) return;
+    const inAuthGroup = segments[0] === "auth";
+
+    if (!token && !inAuthGroup) {
+      router.replace("/auth");
+    } else if (token && inAuthGroup) {
+      router.replace("/");
+    }
+  }, [token, isLoading, segments]);
+
+  if (isLoading) return null;
+
+  return (
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        contentStyle: { backgroundColor: Colors.background },
+        animation: "fade_from_bottom"
+      }}
+    >
+      {!token ? (
+        <Stack.Screen name="auth" />
+      ) : (
+        <>
+          <Stack.Screen name="index" />
+          <Stack.Screen name="create" options={{ presentation: "modal" }} />
+          <Stack.Screen name="capsule/[id]" />
+        </>
+      )}
+    </Stack>
+  );
+}
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
@@ -38,24 +78,16 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <ErrorBoundary>
-        <CapsuleProvider>
-          <GestureHandlerRootView style={{ flex: 1, backgroundColor: Colors.background }}>
-            <KeyboardProvider>
-              <StatusBar style="light" />
-              <Stack
-                screenOptions={{
-                  headerShown: false,
-                  contentStyle: { backgroundColor: Colors.background },
-                  animation: "fade_from_bottom"
-                }}
-              >
-                <Stack.Screen name="index" />
-                <Stack.Screen name="create" options={{ presentation: "modal" }} />
-                <Stack.Screen name="capsule/[id]" />
-              </Stack>
-            </KeyboardProvider>
-          </GestureHandlerRootView>
-        </CapsuleProvider>
+        <AuthProvider>
+          <CapsuleProvider>
+            <GestureHandlerRootView style={{ flex: 1, backgroundColor: Colors.background }}>
+              <KeyboardProvider>
+                <StatusBar style="light" />
+                <RootLayoutNav />
+              </KeyboardProvider>
+            </GestureHandlerRootView>
+          </CapsuleProvider>
+        </AuthProvider>
       </ErrorBoundary>
     </SafeAreaProvider>
   );

@@ -14,3 +14,77 @@ import * as zod from "zod";
 export const HealthCheckResponse = zod.object({
   status: zod.string(),
 });
+
+/**
+ * @summary Register a new user
+ */
+export const RegisterBody = zod.object({
+  username: zod.string(),
+  password: zod.string(),
+});
+
+/**
+ * @summary Login
+ */
+export const LoginBody = zod.object({
+  username: zod.string(),
+  password: zod.string(),
+});
+
+export const LoginResponse = zod.object({
+  token: zod.string(),
+  username: zod.string(),
+});
+
+/**
+ * @summary Get all capsules for the authenticated user
+ */
+export const GetCapsulesResponseItem = zod.object({
+  id: zod.string(),
+  title: zod.string(),
+  message: zod.string(),
+  unlockDate: zod.string(),
+  createdAt: zod.string(),
+  isOpened: zod.boolean(),
+  mood: zod.string().nullish(),
+});
+export const GetCapsulesResponse = zod.array(GetCapsulesResponseItem);
+
+/**
+ * @summary Create a new capsule
+ */
+export const CreateCapsuleBody = zod.object({
+  id: zod.string(),
+  title: zod.string(),
+  message: zod.string(),
+  unlockDate: zod.string(),
+  mood: zod.string().nullish(),
+});
+
+/**
+ * @summary Update a capsule
+ */
+export const UpdateCapsuleParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+export const UpdateCapsuleBody = zod.object({
+  isOpened: zod.boolean(),
+});
+
+export const UpdateCapsuleResponse = zod.object({
+  id: zod.string(),
+  title: zod.string(),
+  message: zod.string(),
+  unlockDate: zod.string(),
+  createdAt: zod.string(),
+  isOpened: zod.boolean(),
+  mood: zod.string().nullish(),
+});
+
+/**
+ * @summary Delete a capsule
+ */
+export const DeleteCapsuleParams = zod.object({
+  id: zod.coerce.string(),
+});

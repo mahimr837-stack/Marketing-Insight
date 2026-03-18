@@ -1,5 +1,5 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { useAuth } from './AuthContext';
 
 export interface Capsule {
   id: string;
@@ -8,7 +8,7 @@ export interface Capsule {
   unlockDate: string;
   createdAt: string;
   isOpened: boolean;
-  mood?: string;
+  mood?: string | null;
 }
 
 interface CapsuleContextType {
@@ -22,51 +22,99 @@ interface CapsuleContextType {
 
 const CapsuleContext = createContext<CapsuleContextType | undefined>(undefined);
 
+const baseUrl = process.env.EXPO_PUBLIC_DOMAIN 
+  ? `https://${process.env.EXPO_PUBLIC_DOMAIN}` 
+  : '';
+
 export function CapsuleProvider({ children }: { children: React.ReactNode }) {
   const [capsules, setCapsules] = useState<Capsule[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const { token } = useAuth();
 
-  const loadCapsules = async () => {
+  const loadCapsules = useCallback(async () => {
+    if (!token) {
+      setCapsules([]);
+      setIsLoading(false);
+      return;
+    }
+    
     try {
       setIsLoading(true);
-      const data = await AsyncStorage.getItem('time_capsules_v1');
-      if (data) {
-        setCapsules(JSON.parse(data));
-      }
+      const response = await fetch(`${baseUrl}/api/capsules`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (!response.ok) throw new Error('Failed to load capsules');
+      const data = await response.json();
+      setCapsules(data);
     } catch (e) {
       console.error('Failed to load capsules', e);
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [token]);
 
   useEffect(() => {
     loadCapsules();
-  }, []);
+  }, [loadCapsules]);
 
   const addCapsule = async (capsuleData: Omit<Capsule, 'id' | 'createdAt' | 'isOpened'>) => {
-    const newCapsule: Capsule = {
+    if (!token) return;
+    const newCapsule = {
       ...capsuleData,
-      id: Date.now().toString() + Math.random().toString(36).substring(2, 11),
-      createdAt: new Date().toISOString(),
-      isOpened: false,
+      id: Date.now().toString() + Math.random().toString(36).substring(2, 9),
     };
     
-    const updated = [...capsules, newCapsule];
-    setCapsules(updated);
-    await AsyncStorage.setItem('time_capsules_v1', JSON.stringify(updated));
+    try {
+      const response = await fetch(`${baseUrl}/api/capsules`, {
+        method: 'POST',
+        headers: { 
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}` 
+        },
+        body: JSON.stringify(newCapsule),
+      });
+      if (!response.ok) throw new Error('Failed to add capsule');
+      await loadCapsules();
+    } catch (e) {
+      console.error(e);
+      throw e;
+    }
   };
 
   const updateCapsule = async (id: string, updates: Partial<Capsule>) => {
-    const updated = capsules.map(c => c.id === id ? { ...c, ...updates } : c);
-    setCapsules(updated);
-    await AsyncStorage.setItem('time_capsules_v1', JSON.stringify(updated));
+    if (!token) return;
+    try {
+      const response = await fetch(`${baseUrl}/api/capsules/${id}`, {
+        method: 'PATCH',
+        headers: { 
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}` 
+        },
+        body: JSON.stringify(updates),
+      });
+      if (!response.ok) throw new Error('Failed to update capsule');
+      await loadCapsules();
+    } catch (e) {
+      console.error(e);
+      throw e;
+    }
   };
 
   const deleteCapsule = async (id: string) => {
-    const updated = capsules.filter(c => c.id !== id);
-    setCapsules(updated);
-    await AsyncStorage.setItem('time_capsules_v1', JSON.stringify(updated));
+    if (!token) return;
+    try {
+      const response = await fetch(`${baseUrl}/api/capsules/${id}`, {
+        method: 'DELETE',
+        headers: { 
+          Authorization: `Bearer ${token}` 
+        },
+      });
+      if (!response.ok) throw new Error('Failed to delete capsule');
+      await loadCapsules();
+    } catch (e) {
+      console.error(e);
+      throw e;
+    }
   };
 
   return (
