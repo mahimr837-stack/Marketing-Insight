@@ -1,5 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { useAuth } from './AuthContext';
+import { Platform } from 'react-native';
+import { scheduleLocalNotification } from '../app/_layout';
 
 export interface Capsule {
   id: string;
@@ -75,6 +77,9 @@ export function CapsuleProvider({ children }: { children: React.ReactNode }) {
       });
       if (!response.ok) throw new Error('Failed to add capsule');
       await loadCapsules();
+      if (Platform.OS !== 'web') {
+        scheduleLocalNotification(newCapsule.title, new Date(newCapsule.unlockDate)).catch(console.error);
+      }
     } catch (e) {
       console.error(e);
       throw e;

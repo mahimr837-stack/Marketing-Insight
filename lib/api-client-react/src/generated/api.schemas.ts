@@ -3,7 +3,7 @@
  * Do not edit manually.
  * Api
  * API specification
- * OpenAPI spec version: 0.1.0
+ * OpenAPI spec version: 0.2.0
  */
 export interface HealthStatus {
   status: string;
@@ -46,3 +46,53 @@ export interface CreateCapsuleBody {
 export interface UpdateCapsuleBody {
   isOpened: boolean;
 }
+
+export interface Friend {
+  friendshipId: number;
+  username: string;
+  userId: number;
+}
+
+export interface UserSearchResult {
+  userId: number;
+  username: string;
+  isFriend: boolean;
+  requestPending: boolean;
+}
+
+export interface FriendRequest {
+  id: number;
+  fromUsername: string;
+  fromUserId: number;
+  status: string;
+  createdAt: string;
+}
+
+export interface SendFriendRequestBody {
+  toUserId: number;
+}
+
+export interface FriendMessage {
+  id: string;
+  senderUsername: string;
+  senderId: number;
+  message: string;
+  unlockDate: string;
+  isOpened: boolean;
+  isNew: boolean;
+  createdAt: string;
+}
+
+export interface SendFriendMessageBody {
+  toUserId: number;
+  message: string;
+  unlockDate: string;
+}
+
+export interface RegisterPushTokenBody {
+  token: string;
+}
+
+export type SearchUsersParams = {
+  q: string;
+};

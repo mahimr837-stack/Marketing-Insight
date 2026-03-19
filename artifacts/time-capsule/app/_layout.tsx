@@ -12,11 +12,63 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
+import { Platform } from "react-native";
+import * as Notifications from 'expo-notifications';
 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { CapsuleProvider } from "../context/CapsuleContext";
 import { AuthProvider, useAuth } from "../context/AuthContext";
+import { FriendProvider } from "../context/FriendContext";
 import { Colors } from "../constants/colors";
+
+const baseUrl = process.env.EXPO_PUBLIC_DOMAIN ? `https://${process.env.EXPO_PUBLIC_DOMAIN}` : '';
+
+if (Platform.OS !== 'web') {
+  Notifications.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldShowAlert: true,
+      shouldPlaySound: true,
+      shouldSetBadge: false,
+    }),
+  });
+}
+
+export async function setupNotifications(authToken: string) {
+  if (Platform.OS === 'web') return;
+  const { status } = await Notifications.requestPermissionsAsync();
+  if (status !== 'granted') return;
+  
+  const expoPushToken = await Notifications.getExpoPushTokenAsync();
+  await fetch(`${baseUrl}/api/push-tokens`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+    body: JSON.stringify({ token: expoPushToken.data }),
+  });
+}
+
+export async function scheduleLocalNotification(title: string, unlockDate: Date) {
+  if (Platform.OS === 'web') return;
+  await Notifications.scheduleNotificationAsync({
+    content: { title: 'Time Capsule Unlocked!', body: `"${title}" is ready to open.` },
+    trigger: { date: unlockDate },
+  });
+}
+
+export async function checkNotificationPermission() {
+  if (Platform.OS === 'web') return true;
+  const { status } = await Notifications.getPermissionsAsync();
+  return status === 'granted';
+}
+
+export async function requestNotificationPermission(authToken: string) {
+  if (Platform.OS === 'web') return true;
+  const { status } = await Notifications.requestPermissionsAsync();
+  if (status === 'granted') {
+    await setupNotifications(authToken);
+    return true;
+  }
+  return false;
+}
 
 SplashScreen.preventAutoHideAsync();
 
@@ -24,6 +76,12 @@ function RootLayoutNav() {
   const { token, isLoading } = useAuth();
   const segments = useSegments();
   const router = useRouter();
+
+  useEffect(() => {
+    if (token) {
+      setupNotifications(token).catch(console.error);
+    }
+  }, [token]);
 
   useEffect(() => {
     if (isLoading) return;
@@ -53,6 +111,8 @@ function RootLayoutNav() {
           <Stack.Screen name="index" />
           <Stack.Screen name="create" options={{ presentation: "modal" }} />
           <Stack.Screen name="capsule/[id]" />
+          <Stack.Screen name="bury" />
+          <Stack.Screen name="records" />
         </>
       )}
     </Stack>
@@ -80,12 +140,14 @@ export default function RootLayout() {
       <ErrorBoundary>
         <AuthProvider>
           <CapsuleProvider>
-            <GestureHandlerRootView style={{ flex: 1, backgroundColor: Colors.background }}>
-              <KeyboardProvider>
-                <StatusBar style="light" />
-                <RootLayoutNav />
-              </KeyboardProvider>
-            </GestureHandlerRootView>
+            <FriendProvider>
+              <GestureHandlerRootView style={{ flex: 1, backgroundColor: Colors.background }}>
+                <KeyboardProvider>
+                  <StatusBar style="light" />
+                  <RootLayoutNav />
+                </KeyboardProvider>
+              </GestureHandlerRootView>
+            </FriendProvider>
           </CapsuleProvider>
         </AuthProvider>
       </ErrorBoundary>

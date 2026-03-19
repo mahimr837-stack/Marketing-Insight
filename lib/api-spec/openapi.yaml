@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Api
-  version: 0.1.0
+  version: 0.2.0
   description: API specification
 servers:
   - url: /api
@@ -13,13 +13,18 @@ tags:
     description: Authentication operations
   - name: capsules
     description: Time capsule operations
+  - name: friends
+    description: Friend system
+  - name: friendMessages
+    description: Friend sealed messages
+  - name: pushTokens
+    description: Push notification tokens
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -198,6 +203,261 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /friends:
+    get:
+      operationId: getFriends
+      tags: [friends]
+      summary: Get all friends (accepted)
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: List of friends
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Friend"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /friends/search:
+    get:
+      operationId: searchUsers
+      tags: [friends]
+      summary: Search users by username
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Search results
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UserSearchResult"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /friends/requests:
+    get:
+      operationId: getFriendRequests
+      tags: [friends]
+      summary: Get pending friend requests received
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Pending requests
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FriendRequest"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      operationId: sendFriendRequest
+      tags: [friends]
+      summary: Send a friend request
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendFriendRequestBody"
+      responses:
+        "201":
+          description: Request sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FriendRequest"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /friends/requests/{id}/accept:
+    patch:
+      operationId: acceptFriendRequest
+      tags: [friends]
+      summary: Accept a friend request
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Friend"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /friend-messages:
+    get:
+      operationId: getFriendMessages
+      tags: [friendMessages]
+      summary: Get received friend messages
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: List of messages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FriendMessage"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      operationId: sendFriendMessage
+      tags: [friendMessages]
+      summary: Send a sealed message to a friend
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendFriendMessageBody"
+      responses:
+        "201":
+          description: Message sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FriendMessage"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /friend-messages/{id}/open:
+    patch:
+      operationId: openFriendMessage
+      tags: [friendMessages]
+      summary: Open (unlock) a friend message
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Opened message
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FriendMessage"
+        "400":
+          description: Not yet unlockable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /push-tokens:
+    post:
+      operationId: registerPushToken
+      tags: [pushTokens]
+      summary: Register an Expo push notification token
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterPushTokenBody"
+      responses:
+        "200":
+          description: Token registered
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   securitySchemes:
     bearerAuth:
@@ -293,3 +553,113 @@ components:
           type: boolean
       required:
         - isOpened
+
+    Friend:
+      type: object
+      properties:
+        friendshipId:
+          type: integer
+        username:
+          type: string
+        userId:
+          type: integer
+      required:
+        - friendshipId
+        - username
+        - userId
+
+    UserSearchResult:
+      type: object
+      properties:
+        userId:
+          type: integer
+        username:
+          type: string
+        isFriend:
+          type: boolean
+        requestPending:
+          type: boolean
+      required:
+        - userId
+        - username
+        - isFriend
+        - requestPending
+
+    FriendRequest:
+      type: object
+      properties:
+        id:
+          type: integer
+        fromUsername:
+          type: string
+        fromUserId:
+          type: integer
+        status:
+          type: string
+        createdAt:
+          type: string
+      required:
+        - id
+        - fromUsername
+        - fromUserId
+        - status
+        - createdAt
+
+    SendFriendRequestBody:
+      type: object
+      properties:
+        toUserId:
+          type: integer
+      required:
+        - toUserId
+
+    FriendMessage:
+      type: object
+      properties:
+        id:
+          type: string
+        senderUsername:
+          type: string
+        senderId:
+          type: integer
+        message:
+          type: string
+        unlockDate:
+          type: string
+        isOpened:
+          type: boolean
+        isNew:
+          type: boolean
+        createdAt:
+          type: string
+      required:
+        - id
+        - senderUsername
+        - senderId
+        - message
+        - unlockDate
+        - isOpened
+        - isNew
+        - createdAt
+
+    SendFriendMessageBody:
+      type: object
+      properties:
+        toUserId:
+          type: integer
+        message:
+          type: string
+        unlockDate:
+          type: string
+      required:
+        - toUserId
+        - message
+        - unlockDate
+
+    RegisterPushTokenBody:
+      type: object
+      properties:
+        token:
+          type: string
+      required:
+        - token

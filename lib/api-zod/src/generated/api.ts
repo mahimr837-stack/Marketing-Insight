@@ -3,12 +3,11 @@
  * Do not edit manually.
  * Api
  * API specification
- * OpenAPI spec version: 0.1.0
+ * OpenAPI spec version: 0.2.0
  */
 import * as zod from "zod";
 
 /**
- * Returns server health status
  * @summary Health check
  */
 export const HealthCheckResponse = zod.object({
@@ -87,4 +86,114 @@ export const UpdateCapsuleResponse = zod.object({
  */
 export const DeleteCapsuleParams = zod.object({
   id: zod.coerce.string(),
+});
+
+/**
+ * @summary Get all friends (accepted)
+ */
+export const GetFriendsResponseItem = zod.object({
+  friendshipId: zod.number(),
+  username: zod.string(),
+  userId: zod.number(),
+});
+export const GetFriendsResponse = zod.array(GetFriendsResponseItem);
+
+/**
+ * @summary Search users by username
+ */
+export const SearchUsersQueryParams = zod.object({
+  q: zod.coerce.string(),
+});
+
+export const SearchUsersResponseItem = zod.object({
+  userId: zod.number(),
+  username: zod.string(),
+  isFriend: zod.boolean(),
+  requestPending: zod.boolean(),
+});
+export const SearchUsersResponse = zod.array(SearchUsersResponseItem);
+
+/**
+ * @summary Get pending friend requests received
+ */
+export const GetFriendRequestsResponseItem = zod.object({
+  id: zod.number(),
+  fromUsername: zod.string(),
+  fromUserId: zod.number(),
+  status: zod.string(),
+  createdAt: zod.string(),
+});
+export const GetFriendRequestsResponse = zod.array(
+  GetFriendRequestsResponseItem,
+);
+
+/**
+ * @summary Send a friend request
+ */
+export const SendFriendRequestBody = zod.object({
+  toUserId: zod.number(),
+});
+
+/**
+ * @summary Accept a friend request
+ */
+export const AcceptFriendRequestParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const AcceptFriendRequestResponse = zod.object({
+  friendshipId: zod.number(),
+  username: zod.string(),
+  userId: zod.number(),
+});
+
+/**
+ * @summary Get received friend messages
+ */
+export const GetFriendMessagesResponseItem = zod.object({
+  id: zod.string(),
+  senderUsername: zod.string(),
+  senderId: zod.number(),
+  message: zod.string(),
+  unlockDate: zod.string(),
+  isOpened: zod.boolean(),
+  isNew: zod.boolean(),
+  createdAt: zod.string(),
+});
+export const GetFriendMessagesResponse = zod.array(
+  GetFriendMessagesResponseItem,
+);
+
+/**
+ * @summary Send a sealed message to a friend
+ */
+export const SendFriendMessageBody = zod.object({
+  toUserId: zod.number(),
+  message: zod.string(),
+  unlockDate: zod.string(),
+});
+
+/**
+ * @summary Open (unlock) a friend message
+ */
+export const OpenFriendMessageParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+export const OpenFriendMessageResponse = zod.object({
+  id: zod.string(),
+  senderUsername: zod.string(),
+  senderId: zod.number(),
+  message: zod.string(),
+  unlockDate: zod.string(),
+  isOpened: zod.boolean(),
+  isNew: zod.boolean(),
+  createdAt: zod.string(),
+});
+
+/**
+ * @summary Register an Expo push notification token
+ */
+export const RegisterPushTokenBody = zod.object({
+  token: zod.string(),
 });

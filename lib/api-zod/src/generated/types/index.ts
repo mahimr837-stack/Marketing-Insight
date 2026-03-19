@@ -3,7 +3,7 @@
  * Do not edit manually.
  * Api
  * API specification
- * OpenAPI spec version: 0.1.0
+ * OpenAPI spec version: 0.2.0
  */
 
 export * from "./authCredentials";
@@ -11,5 +11,13 @@ export * from "./authResponse";
 export * from "./capsule";
 export * from "./createCapsuleBody";
 export * from "./errorResponse";
+export * from "./friend";
+export * from "./friendMessage";
+export * from "./friendRequest";
 export * from "./healthStatus";
+export * from "./registerPushTokenBody";
+export * from "./searchUsersParams";
+export * from "./sendFriendMessageBody";
+export * from "./sendFriendRequestBody";
 export * from "./updateCapsuleBody";
+export * from "./userSearchResult";

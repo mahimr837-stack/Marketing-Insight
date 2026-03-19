@@ -7,6 +7,8 @@ import * as Haptics from 'expo-haptics';
 
 import { useCapsules, Capsule } from '../context/CapsuleContext';
 import { useAuth } from '../context/AuthContext';
+import { useFriends } from '../context/FriendContext';
+import { checkNotificationPermission, requestNotificationPermission } from './_layout';
 import { Colors } from '../constants/colors';
 
 const isWeb = Platform.OS === 'web';
@@ -173,12 +175,17 @@ export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { capsules, deleteCapsule, refreshCapsules, isLoading } = useCapsules();
-  const { username, logout } = useAuth();
+  const { username, logout, token } = useAuth();
+  const { hasNewMessages } = useFriends();
   const [refreshing, setRefreshing] = useState(false);
+  const [hasNotifPerm, setHasNotifPerm] = useState(true);
 
   useFocusEffect(
     React.useCallback(() => {
       refreshCapsules();
+      if (!isWeb) {
+        checkNotificationPermission().then(setHasNotifPerm);
+      }
     }, [refreshCapsules])
   );
 
@@ -248,6 +255,44 @@ export default function HomeScreen() {
           </Pressable>
         </View>
       </View>
+
+      <View style={styles.navRow}>
+        <Pressable 
+          style={({ pressed }) => [styles.navBtn, pressed && { opacity: 0.8 }]}
+          onPress={() => router.push('/bury')}
+        >
+          <Feather name="users" size={16} color={Colors.text} />
+          <Text style={styles.navBtnText}>পুঁতে রাখো</Text>
+        </Pressable>
+        <Pressable 
+          style={({ pressed }) => [styles.navBtn, pressed && { opacity: 0.8 }]}
+          onPress={() => router.push('/records')}
+        >
+          <Feather name="inbox" size={16} color={Colors.text} />
+          <Text style={styles.navBtnText}>নথিপত্র</Text>
+          {hasNewMessages && <View style={styles.navBadge} />}
+        </Pressable>
+      </View>
+
+      {!hasNotifPerm && !isWeb && (
+        <View style={styles.notifBanner}>
+          <View style={styles.notifBannerLeft}>
+            <Feather name="bell" size={20} color={Colors.accent} />
+            <Text style={styles.notifBannerText}>Get Notified when capsules unlock</Text>
+          </View>
+          <Pressable 
+            style={styles.notifAllowBtn}
+            onPress={async () => {
+              if (token) {
+                const granted = await requestNotificationPermission(token);
+                setHasNotifPerm(granted);
+              }
+            }}
+          >
+            <Text style={styles.notifAllowText}>Allow</Text>
+          </Pressable>
+        </View>
+      )}
 
       <FlatList
         data={[...capsules].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())}
@@ -322,6 +367,72 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.3,
     shadowRadius: 8,
     elevation: 5,
+  },
+  navRow: {
+    flexDirection: 'row',
+    paddingHorizontal: 24,
+    gap: 12,
+    marginBottom: 16,
+  },
+  navBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: Colors.card,
+    borderWidth: 1,
+    borderColor: Colors.cardBorder,
+    borderRadius: 20,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+  },
+  navBtnText: {
+    fontFamily: 'Inter_500Medium',
+    fontSize: 14,
+    color: Colors.text,
+  },
+  navBadge: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: Colors.destructive,
+  },
+  notifBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: 'rgba(212, 160, 84, 0.1)',
+    marginHorizontal: 24,
+    marginBottom: 16,
+    padding: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(212, 160, 84, 0.3)',
+  },
+  notifBannerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flex: 1,
+  },
+  notifBannerText: {
+    fontFamily: 'Inter_500Medium',
+    fontSize: 13,
+    color: Colors.accent,
+    flex: 1,
+  },
+  notifAllowBtn: {
+    backgroundColor: Colors.accent,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 12,
+  },
+  notifAllowText: {
+    fontFamily: 'Inter_600SemiBold',
+    fontSize: 12,
+    color: Colors.background,
   },
   listContent: {
     paddingHorizontal: 24,

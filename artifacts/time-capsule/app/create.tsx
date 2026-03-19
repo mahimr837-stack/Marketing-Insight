@@ -28,7 +28,7 @@ const formatDate = (d: Date) =>
   `${d.toLocaleString('default', { month: 'short' })} ${d.getDate()}, ${d.getFullYear()}`;
 
 // ─── Inline web calendar ──────────────────────────────────────────────────────
-function WebCalendar({ value, onChange }: { value: Date; onChange: (d: Date) => void }) {
+export function WebCalendar({ value, onChange }: { value: Date; onChange: (d: Date) => void }) {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
@@ -214,14 +214,19 @@ export default function CreateScreen() {
 
   // iOS modal state
   const [showIOSPicker, setShowIOSPicker] = useState(false);
+  const [showIOSTimePicker, setShowIOSTimePicker] = useState(false);
   // Android fires via state
   const [showAndroidPicker, setShowAndroidPicker] = useState(false);
+  const [showAndroidTimePicker, setShowAndroidTimePicker] = useState(false);
+
+  const [hasTime, setHasTime] = useState(false);
+  const [toastVisible, setToastVisible] = useState(false);
 
   const handleDateChange = (_event: DateTimePickerEvent, selected?: Date) => {
     if (isAndroid) setShowAndroidPicker(false);
     if (selected) {
       const d = new Date(selected);
-      d.setHours(0, 0, 0, 0);
+      d.setHours(hasTime ? unlockDate.getHours() : 0, hasTime ? unlockDate.getMinutes() : 0, 0, 0);
       const today = new Date();
       today.setHours(0, 0, 0, 0);
       if (d > today) setUnlockDate(d);
@@ -356,10 +361,124 @@ export default function CreateScreen() {
               themeVariant="dark"
             />
           )}
+
+          <Pressable 
+            style={({ pressed }) => [styles.surpriseButton, pressed && { opacity: 0.8 }]}
+            onPress={() => {
+              if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+              const futureDays = Math.floor(Math.random() * 30) + 1;
+              const d = new Date();
+              d.setDate(d.getDate() + futureDays);
+              const h = Math.floor(Math.random() * 18) + 6; // 6 to 23
+              const m = Math.random() < 0.5 ? 0 : 30;
+              d.setHours(h, m, 0, 0);
+              setUnlockDate(d);
+              setHasTime(true);
+              // Simple toast simulation
+              setToastVisible(true);
+              setTimeout(() => setToastVisible(false), 2000);
+            }}
+          >
+            <Feather name="shuffle" size={18} color={Colors.accent} />
+            <Text style={styles.surpriseButtonText}>Get Surprised</Text>
+          </Pressable>
+        </View>
+
+        {/* Unlock Time (Optional) */}
+        <View style={styles.formGroup}>
+          <Text style={styles.label}>Unlock Time (Optional)</Text>
+          <View style={styles.dateTrigger}>
+            <View style={styles.dateTriggerLeft}>
+              <View style={styles.calendarIconBox}>
+                <Feather name="clock" size={20} color={hasTime ? Colors.accent : Colors.textSecondary} />
+              </View>
+              <View>
+                <Text style={styles.dateTriggerLabel}>Time</Text>
+                <Text style={styles.dateTriggerValue}>
+                  {hasTime ? unlockDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Any time'}
+                </Text>
+              </View>
+            </View>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              {hasTime && (
+                <Pressable onPress={() => setHasTime(false)} style={styles.timeActionBtn}>
+                  <Text style={styles.timeActionText}>Clear</Text>
+                </Pressable>
+              )}
+              {!isWeb && (
+                <Pressable onPress={() => {
+                  if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  if (isIOS) setShowIOSTimePicker(true);
+                  if (isAndroid) setShowAndroidTimePicker(true);
+                }} style={styles.timeActionBtn}>
+                  <Text style={styles.timeActionText}>Set Time</Text>
+                </Pressable>
+              )}
+            </View>
+          </View>
+
+          {isWeb && (
+            <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
+              <TextInput 
+                style={[styles.input, { flex: 1, padding: 12 }]} 
+                placeholder="Hour (0-23)" 
+                keyboardType="number-pad"
+                placeholderTextColor={Colors.textSecondary}
+                onChangeText={(t) => {
+                  const h = parseInt(t, 10);
+                  if (!isNaN(h) && h >= 0 && h <= 23) {
+                    const newD = new Date(unlockDate);
+                    newD.setHours(h);
+                    setUnlockDate(newD);
+                    setHasTime(true);
+                  }
+                }}
+              />
+              <TextInput 
+                style={[styles.input, { flex: 1, padding: 12 }]} 
+                placeholder="Minute (0-59)" 
+                keyboardType="number-pad"
+                placeholderTextColor={Colors.textSecondary}
+                onChangeText={(t) => {
+                  const m = parseInt(t, 10);
+                  if (!isNaN(m) && m >= 0 && m <= 59) {
+                    const newD = new Date(unlockDate);
+                    newD.setMinutes(m);
+                    setUnlockDate(newD);
+                    setHasTime(true);
+                  }
+                }}
+              />
+            </View>
+          )}
+
+          {isAndroid && showAndroidTimePicker && (
+            <DateTimePicker
+              value={unlockDate}
+              mode="time"
+              display="default"
+              onChange={(e, d) => {
+                setShowAndroidTimePicker(false);
+                if (d) {
+                  const newD = new Date(unlockDate);
+                  newD.setHours(d.getHours(), d.getMinutes());
+                  setUnlockDate(newD);
+                  setHasTime(true);
+                }
+              }}
+            />
+          )}
         </View>
       </ScrollView>
 
-      {/* iOS picker modal */}
+      {/* Toast */}
+      {toastVisible && (
+        <View style={styles.toast}>
+          <Text style={styles.toastText}>Your capsule will open on {formatDate(unlockDate)}!</Text>
+        </View>
+      )}
+
+      {/* iOS Date Picker Modal */}
       {isIOS && (
         <Modal
           visible={showIOSPicker}
@@ -385,6 +504,46 @@ export default function CreateScreen() {
               display="inline"
               minimumDate={tomorrow()}
               onChange={handleDateChange}
+              themeVariant="dark"
+              accentColor={Colors.accent}
+              style={styles.iosPicker}
+            />
+          </View>
+        </Modal>
+      )}
+
+      {/* iOS Time Picker Modal */}
+      {isIOS && (
+        <Modal
+          visible={showIOSTimePicker}
+          transparent
+          animationType="slide"
+          onRequestClose={() => setShowIOSTimePicker(false)}
+        >
+          <Pressable style={styles.modalBackdrop} onPress={() => setShowIOSTimePicker(false)} />
+          <View style={[styles.pickerSheet, { paddingBottom: Math.max(insets.bottom, 20) }]}>
+            <View style={styles.pickerSheetHandle} />
+            <View style={styles.pickerSheetHeader}>
+              <Text style={styles.pickerSheetTitle}>Choose Time</Text>
+              <Pressable
+                onPress={() => setShowIOSTimePicker(false)}
+                style={({ pressed }) => [styles.pickerDoneBtn, pressed && { opacity: 0.7 }]}
+              >
+                <Text style={styles.pickerDoneText}>Done</Text>
+              </Pressable>
+            </View>
+            <DateTimePicker
+              value={unlockDate}
+              mode="time"
+              display="spinner"
+              onChange={(e, d) => {
+                if (d) {
+                  const newD = new Date(unlockDate);
+                  newD.setHours(d.getHours(), d.getMinutes());
+                  setUnlockDate(newD);
+                  setHasTime(true);
+                }
+              }}
               themeVariant="dark"
               accentColor={Colors.accent}
               style={styles.iosPicker}
@@ -511,6 +670,49 @@ const styles = StyleSheet.create({
     fontFamily: 'Inter_600SemiBold',
     fontSize: 16,
     color: Colors.text,
+  },
+  surpriseButton: {
+    marginTop: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: Colors.accent,
+    gap: 8,
+  },
+  surpriseButtonText: {
+    fontFamily: 'Inter_500Medium',
+    fontSize: 14,
+    color: Colors.accent,
+  },
+  timeActionBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    backgroundColor: Colors.cardBorder,
+    borderRadius: 8,
+  },
+  timeActionText: {
+    fontFamily: 'Inter_500Medium',
+    fontSize: 12,
+    color: Colors.text,
+  },
+  toast: {
+    position: 'absolute',
+    top: 100,
+    alignSelf: 'center',
+    backgroundColor: Colors.accent,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 20,
+    zIndex: 100,
+    elevation: 10,
+  },
+  toastText: {
+    fontFamily: 'Inter_500Medium',
+    fontSize: 14,
+    color: Colors.background,
   },
 
   // iOS picker modal
